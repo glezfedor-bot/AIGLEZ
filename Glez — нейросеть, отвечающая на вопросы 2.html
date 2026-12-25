@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glez — нейросеть, отвечающая на вопросы</title>
+<meta name="claude:search" content="Glez — чат с нейросетью на русском языке. Можно задать любой вопрос и получить ответ, включить поиск в интернете прикреплять фото и файлы, хранить и удалять чаты. Светлый и тёмный бордовый вид, похож на ИИ-ассистента.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600&display=swap">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#faf3f4;--card:#fff;--ink:#2b0f16;--mute:#7a545d;--acc:#7b1530;--on:#fff;--line:#e8cfd5;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d0a10;--card:#31121b;--ink:#f7e8eb;--mute:#c9a0aa;--acc:#ee94a9;--on:#2b0710;--line:#57222f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d0a10;--card:#31121b;--ink:#f7e8eb;--mute:#c9a0aa;--acc:#ee94a9;--on:#2b0710;--line:#57222f}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;display:flex;flex-direction:column}
+claude-header,header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.logo{font:600 20px Unbounded,system-ui,sans-serif;color:var(--acc);margin-right:auto}
+button,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{flex:1;overflow-y:auto;padding:16px}
+.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:600 clamp(24px,7vw,38px)/1.25 Unbounded,system-ui,sans-serif;margin:8vh 0 8px}
+.ex{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.ex button{text-align:left}
+.m{white-space:pre-wrap;overflow-wrap:anywhere}
+.u{align-self:flex-end;max-width:85%;background:var(--acc);color:var(--on);padding:10px 14px;border-radius:16px 16px 4px 16px}
+.a a{display:block;color:var(--acc)}
+.m img,#prev img{max-height:160px;max-width:100%;border-radius:8px;margin:0 6px 6px 0}
+#prev img{max-height:64px}
+[hidden]{display:none!important}
+footer{padding:10px 16px}
+.row{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;max-height:140px}
+#send{background:var(--acc);color:var(--on);border-color:var(--acc)}
+label{display:block;color:var(--mute);font-size:14px;margin-bottom:8px}
+header{background:var(--card);position:relative}
+#menu{position:absolute;right:16px;top:100%;z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:170px;animation:in .18s ease-out}
+.new{animation:in .35s ease-out}
+.wait{animation:in .35s ease-out,pulse 1.2s ease-in-out .35s infinite}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@keyframes pulse{50%{opacity:.4}}
+#mic[aria-pressed="true"]{background:var(--acc);color:var(--on)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#panel{max-height:55%;overflow-y:auto;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.item{display:flex;gap:8px;margin-bottom:8px}.open{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.open[aria-current]{border-color:var(--acc);color:var(--acc);font-weight:600}
+.ex{align-self:flex-start;text-align:left}
+.file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.file span{width:100%}.file img{display:block;width:100%;max-height:360px;object-fit:contain}
+#pick,#mic{flex:none}
+.item [aria-pressed="true"]{background:var(--acc)}
+#note{color:var(--acc);font-size:14px;margin:0 0 8px}
+</style>
+</head>
+<body>
+<header><span class="logo">Glez</span><claude-share></claude-share><button id="dots" aria-label="Меню" aria-expanded="false">⋮</button>
+<div id="menu" hidden><button id="new">Новый чат</button><button id="chats">Чаты</button></div></header>
+<div id="panel" hidden><div class="col" id="list" style="gap:0"></div></div>
+<main id="main"><div class="col" id="log"></div></main>
+<footer><div class="col" style="gap:0">
+<label id="webl" hidden><input type="checkbox" id="web"> Искать в интернете</label>
+<p id="note" role="status" hidden></p>
+<div id="prev" hidden><span id="thumbs"></span><button id="clear">Убрать вложения</button></div>
+<input type="file" id="file" accept="image/*,.pdf,.docx,.txt,.md,.csv,.json,.py,.js,.html,.css,.java,.cpp,.c" multiple hidden>
+<div class="row"><button id="pick" aria-label="Прикрепить файл или фото">📎</button><textarea id="q" rows="1" placeholder="Спросите Glez о чём угодно" aria-label="Ваш вопрос"></textarea><button id="mic" hidden aria-label="Голосовой ввод" aria-pressed="false">🎤</button><button id="send">Отправить</button></div>
+</div></footer>
+<script>
+const $=id=>document.getElementById(id),log=$("log"),q=$("q"),send=$("send");
+let chats={},cur=null,sample=null,ctl=null,store=null,picked=[],doc=null,max=1,queue=Promise.resolve();
+const pics={};
+const bytes=x=>new Blob([JSON.stringify(x)]).size;
+const el=(tag,cls,text)=>{const d=document.createElement(tag);d.className=cls||"";d.textContent=text||"";return d};
+const fresh=()=>({id:"c"+Date.now().toString(36),title:"Новый чат",at:Date.now(),msgs:[],file:null});
+const note=t=>{$("note").textContent=t;$("note").hidden=!t};
+function local(){try{localStorage.setItem("glez-chats",JSON.stringify(chats))}catch(e){note("Не хватает места: удалите старые чаты.")}}
+function save(c){
+  if(!store)return local();
+  queue=queue.then(()=>store.set(c)).catch(()=>note("Чат не сохранился. Проверьте интернет."));
+}
+function remove(id){
+  if(chats[id])chats[id].deleted=true;if(cur.id===id)cur.deleted=true;
+  delete chats[id];delete pics[id];
+  if(store)queue=queue.then(()=>store.del(id)).catch(()=>note("Не удалось удалить чат. Обновите страницу."));else local();
+  if(cur.id===id){ctl?.abort();cur=fresh();render()}
+  list();
+}
+function list(){
+  const all=Object.values(chats).sort((a,b)=>!!b.pinned-!!a.pinned||b.at-a.at);
+  $("list").replaceChildren(...all.map(c=>{
+    const row=el("div","item"),open=el("button","open",c.title),del=el("button","","Удалить");
+    if(c.id===cur.id)open.setAttribute("aria-current","true");
+    open.onclick=()=>{ctl?.abort();cur=c;clearPick();render();$("panel").hidden=true};
+    del.onclick=()=>{if(del.dataset.sure)remove(c.id);else{del.dataset.sure=1;del.textContent="Точно?"}};
+    const pin=el("button","","📌");pin.setAttribute("aria-label",c.pinned?"Открепить чат":"Закрепить чат");pin.setAttribute("aria-pressed",!!c.pinned);
+    pin.onclick=e=>{e.stopPropagation();c.pinned=!c.pinned;save(c);list()};
+    row.append(open,pin,del);return row;
+  }));
+  if(!all.length)$("list").append(el("p","","Здесь появятся ваши чаты."));
+}
+const down=()=>$("main").scrollTo({top:1e9,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+const add=(role,text)=>{const d=log.appendChild(el("div","m "+(role==="user"?"u":"a"),text));down();return d};
+let dl=null;
+function offer(box,label,name,make){
+  const b=box.appendChild(el("button","",label));
+  b.onclick=async()=>{
+    if(!dl){note("Скачивание здесь недоступно.");return}
+    try{await dl.save({filename:name,data:await make()})}catch(e){note("Файл не скачан.")}
+  };
+}
+const png=img=>new Promise((ok,no)=>{const k=document.createElement("canvas"),w=img.naturalWidth||800,h=img.naturalHeight||800,s=1200/Math.max(w,h);k.width=w*s;k.height=h*s;k.getContext("2d").drawImage(img,0,0,k.width,k.height);k.toBlob(b=>b?ok(b):no(),"image/png")});
+function paint(node,text){
+  node.textContent="";
+  const all=text.split(/\[\[FILE:([^\]\n]+)\]\]\n?([\s\S]*?)\[\[\/FILE\]\]/);
+  all.forEach((part,i)=>{
+    if(i%3===0)return node.append(part);
+    if(i%3===2)return;
+    let name=part.trim();const body=all[i+1].trim(),box=node.appendChild(el("div","file"));
+    box.append(el("span","","📄 "+name));
+    if(/\.svg$/i.test(name)){
+      const img=box.appendChild(el("img"));img.alt=name;img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(body);
+      offer(box,"Скачать PNG",name.replace(/svg$/i,"png"),()=>png(img));
+    }
+    if(!/\.(txt|md|csv|json|html|svg)$/i.test(name))name+=".txt";
+    offer(box,"Скачать",name,()=>body);
+  });
+}
+(async()=>{try{dl=await window.claude.use("downloads")}catch(e){}})();
+function render(){
+  log.textContent="";
+  if(cur.msgs.length)return cur.msgs.forEach(m=>{const d=add(m.role,m.show||m.content);if(m.role==="assistant")paint(d,m.content)});
+  log.append(el("h1","","Я Glez. Что хотите узнать?"));
+  ["Объясни простыми словами, что такое инфляция","Придумай 5 идей для бизнеса школьника","Составь план тренировок на неделю"].forEach(t=>{
+    const b=log.appendChild(el("button","ex",t));b.onclick=()=>{q.value=t;ask()};
+  });
+}
+const thumb=f=>{const i=el("img");i.src=URL.createObjectURL(f);i.alt="Прикреплённое фото";return i};
+function showPicked(){
+  $("thumbs").replaceChildren(...picked.map(thumb));
+  if(doc)$("thumbs").append(el("span","","📄 "+doc.name));
+  $("prev").hidden=!picked.length&&!doc;
+}
+function clearPick(){picked=[];doc=null;showPicked();note("")}
+const load=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=el("script");s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+async function readFile(f){
+  const name=f.name.toLowerCase();
+  if(f.size>30e6)throw"Файл больше 30 МБ.";
+  if(name.endsWith(".pdf")){
+    const base="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+    await load(base+"pdf.min.js");await load(base+"pdf.worker.min.js");
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
+    let t="";
+    for(let i=1;i<=pdf.numPages&&t.length<80000;i++)t+=(await(await pdf.getPage(i)).getTextContent()).items.map(x=>x.str+(x.hasEOL?"\n":" ")).join("")+"\n";
+    return t;
+  }
+  if(name.endsWith(".docx")){
+    await load("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
+    return(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+  }
+  const t=await f.text();
+  if(t.includes("\u0000"))throw"Такой формат не читается. Подойдут PDF, DOCX, TXT, CSV, код или фото.";
+  return t;
+}
+$("pick").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const files=[...e.target.files];e.target.value="";note("");
+  for(const f of files){
+    if(f.type.startsWith("image/")){
+      if(!$("file").dataset.img){note("Фото здесь отправить нельзя.");continue}
+      picked=[...picked,f].slice(-max);
+    }else try{
+      note("Читаю файл…");
+      const t=(await readFile(f)).trim();
+      if(!t)throw"В файле нет текста. Если это скан, отправьте его как фото.";
+      const all=(doc?doc.text+"\n\n":"")+`--- ${f.name} ---\n${t}`;
+      doc={name:doc?doc.name+", "+f.name:f.name,text:all.slice(0,80000)};
+      note(all.length>80000?"Текста слишком много: взял только начало.":"");
+    }catch(err){note(typeof err==="string"?err:"Не удалось прочитать файл.")}
+  }
+  showPicked();
+};
+$("clear").onclick=clearPick;
+async function ask(){
+  if(ctl){ctl.abort();return}
+  if(listening)await dict.stop();
+  const typed=q.value.trim(),photos=picked,file=doc,c=cur;
+  const text=typed||(photos.length||file?"Реши задачу из вложения и объясни по шагам.":"");
+  if(!text)return;
+  if(!sample){note("Ответы доступны только на claude.ai после входа в аккаунт.");return}
+  if(!c.msgs.length){log.textContent="";c.title=(typed||file?.name||"Задача по фото").slice(0,40)}
+  const oldFile=c.file;
+  if(file)c.file=file;
+  if(photos.length)pics[c.id]=photos;
+  const show=(file?"📄 "+file.name+"\n":"")+(photos.length?"📷 Фото\n":"")+text;
+  c.msgs.push({role:"user",content:text,show});
+  q.value="";const bubble=add("user",show);bubble.prepend(...photos.map(thumb));clearPick();
+  const out=add("assistant","Думаю…");bubble.classList.add("new");out.classList.add("wait");
+  const msgs=c.msgs.map(m=>({role:m.role,content:m.content}));
+  while(msgs.length>1&&(msgs[0].role!=="user"||bytes(msgs)+bytes(c.file)>250000))msgs.shift();
+  msgs[0].content="Ты — Glez, дружелюбный ИИ-ассистент. Отвечай на языке пользователя, понятно и по делу, без разметки Markdown. Задачи решай по шагам. Если просят файл или картинку, выведи его так: строка [[FILE:имя.расширение]], затем содержимое, затем строка [[/FILE]]. Подходят txt, md, csv, json, html и код. Картинку рисуй как файл .svg с xmlns, width, height и viewBox. Фотореалистичные изображения ты создавать не умеешь, честно говори об этом. Приложенные фото и файл бери как материал от пользователя.\n\n"+(c.file?`Файл «${c.file.name}»:\n${c.file.text}\n\nКонец файла.\n\n`:"")+msgs[0].content;
+  const mine=ctl=new AbortController();send.textContent="Стоп";
+  let got="";
+  try{
+    const res=await sample(msgs,{signal:mine.signal,cache:false,webSearch:$("web").checked,...(pics[c.id]?{images:pics[c.id]}:{}),onText:({text})=>{got=text;out.classList.remove("wait");out.textContent=text;$("main").scrollTop=1e9}});
+    got=res.text;paint(out,got);
+    (res.sources||[]).forEach(s=>{if(/^https?:/.test(s.url)){const a=out.appendChild(el("a","",s.title||s.url));a.href=s.url;a.target="_blank";a.rel="noopener"}});
+  }catch(e){
+    got=got||e.text||"";
+    const why=mine.signal.aborted?"Ответ остановлен.":e.code==="rate_limited"?"Слишком много запросов. Подождите и спросите снова.":e.code==="not_granted"?"Разрешите странице доступ к ИИ, чтобы получать ответы.":e.code==="image_rejected"?"Это фото не подошло, прикрепите другое.":"Не удалось получить ответ. Отправьте ещё раз.";
+    out.textContent=got?got+"\n\n"+why:why;
+    if(!got){
+      c.msgs.pop();c.file=oldFile;delete pics[c.id];
+      if(c===cur){q.value=typed;picked=photos;doc=file;showPicked()}
+    }
+  }
+  if(got){
+    c.msgs.push({role:"assistant",content:got});
+    while(c.msgs.length>2&&bytes(c)>240000)c.msgs.splice(0,2);
+    c.at=Date.now();
+    if(!c.deleted&&(chats[c.id]||c===cur)){chats[c.id]=c;save(c);list()}
+  }
+  out.classList.remove("wait");
+  if(ctl===mine){ctl=null;send.textContent="Отправить"}
+}
+send.onclick=ask;
+let dict=null,listening=false;
+$("mic").onclick=()=>{
+  if(listening){dict.stop();return}
+  note("");
+  dict.start().catch(e=>note(e.code==="not_granted"?"Доступ к микрофону не разрешён. Печатайте текстом.":"Голосовой ввод не запустился. Нажмите ещё раз."));
+};
+(async()=>{try{
+  dict=await window.claude.use("dictation");if(!dict)return;
+  dict.onFinal(({text})=>{q.value=(q.value+" "+text).trim()});
+  dict.onState(({state})=>{listening=state!=="idle";$("mic").setAttribute("aria-pressed",listening);note(listening?"Слушаю… нажмите 🎤, чтобы остановить.":"")});
+  $("mic").hidden=false;
+}catch(e){}})();
+const menu=open=>{$("menu").hidden=!open;$("dots").setAttribute("aria-expanded",open)};
+$("dots").onclick=e=>{e.stopPropagation();menu($("menu").hidden)};
+document.addEventListener("click",()=>menu(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+q.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!ctl)ask()}};
+$("new").onclick=()=>{ctl?.abort();cur=fresh();clearPick();render();$("panel").hidden=true};
+$("chats").onclick=()=>{list();$("panel").hidden=!$("panel").hidden};
+const within=(p,ms=8000)=>Promise.race([p,new Promise((_,no)=>setTimeout(no,ms))]);
+async function start(){
+  cur=fresh();render();send.disabled=true;
+  try{
+    const user=await within(window.claude.use("user")),db=await within(window.claude.use("db"));
+    if(user&&db){
+      const path="data/users/"+await user.id();
+      const snap=await within(db.collection(path).get());
+      snap.docs.forEach(d=>chats[d.id]=JSON.parse(JSON.stringify(d.data())));
+      store={set:c=>db.doc(path+"/"+c.id).set(c),del:id=>db.doc(path+"/"+id).delete()};
+    }
+  }catch(e){}
+  if(!store)try{chats=JSON.parse(localStorage.getItem("glez-chats"))||{}}catch(e){}
+  try{
+    const old=JSON.parse(localStorage.getItem("glez"));
+    if(old?.length){const c=fresh();c.title=old[0].content.slice(0,40);c.msgs=old;chats[c.id]=c;save(c);localStorage.removeItem("glez")}
+  }catch(e){}
+  send.disabled=false;list();
+  try{
+    sample=await window.claude.use("sample");if(!sample)return;
+    const l=await sample.limits();if(l.webSearch)$("webl").hidden=false;
+    if(l.images){max=l.images.maxCount;$("file").dataset.img=1}
+  }catch(e){}
+}
+start();
+</script>
+</body>
+</html>
